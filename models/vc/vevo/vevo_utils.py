@@ -139,8 +139,12 @@ def count_parameters(model):
 
 def load_wav(wav_path, device):
     speech = librosa.load(wav_path, sr=24000)[0]
-    speech_tensor = torch.tensor(speech).unsqueeze(0).to(device)
-    speech16k = torchaudio.functional.resample(speech_tensor, 24000, 16000)
+    # CPU上でテンソル作成とリサンプリングを実行（cuDNNエラー回避）
+    speech_tensor_cpu = torch.from_numpy(speech).float().unsqueeze(0)
+    speech16k_cpu = torchaudio.functional.resample(speech_tensor_cpu, 24000, 16000)
+    # GPU（または指定デバイス）に転送
+    speech_tensor = speech_tensor_cpu.to(device)
+    speech16k = speech16k_cpu.to(device)
     return speech, speech_tensor, speech16k
 
 
